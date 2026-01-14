@@ -1,0 +1,47 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 220 16% 5%; /* #0B0D10 */
+    --foreground: 0 0% 95%;
+
+    --card: 216 23% 9%; /* #11151B */
+    --card-foreground: 0 0% 95%;
+
+    --popover: 216 23% 9%;
+    --popover-foreground: 0 0% 95%;
+
+    --primary: 84 100% 61%; /* #C4FF38 (Lime) - approx HSL */
+    --primary-foreground: 220 16% 5%;
+
+    --secondary: 220 10% 12%;
+    --secondary-foreground: 0 0% 98%;
+
+    --muted: 220 10% 12%;
+    --muted-foreground: 220 10% 65%;
+
+    --accent: 84 100% 61%;
+    --accent-foreground: 220 16% 5%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 215 14% 18%;
+    --input: 215 14% 18%;
+    --ring: 84 100% 61%;
+
+    --radius: 0.5rem;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-app-bg text-foreground font-sans antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}

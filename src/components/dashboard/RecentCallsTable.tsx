@@ -1,71 +1,81 @@
-"use client";
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { formatDateTime, formatDuration } from '@/lib/utils';
+import type { Call, Agent } from '@/lib/types';
 
-import { useStore } from "@/lib/store";
-import { format, parseISO } from "date-fns";
-import { Clock, PhoneOutgoing, MoreHorizontal } from "lucide-react";
-import { cn } from "@/lib/utils";
+interface RecentCallsTableProps {
+    calls: Call[];
+    agents: Agent[];
+}
 
-export function RecentCallsTable() {
-    const { calls } = useStore();
-
-    // Take last 5 calls
-    const recentCalls = calls.slice(0, 5);
-
-    const getResultBadge = (result: string) => {
-        switch (result) {
-            case "meeting_set": return "text-brand-lime bg-brand-lime/10";
-            case "interested": return "text-sem-warning bg-sem-warning/10";
-            case "not_interested": return "text-sem-danger bg-sem-danger/10";
-            default: return "text-gray-400 bg-gray-800";
-        }
+export function RecentCallsTable({ calls, agents }: RecentCallsTableProps) {
+    const getAgentName = (agentId: string) => {
+        const agent = agents.find((a) => a.id === agentId);
+        return agent?.name || 'Unknown';
     };
 
-    const formatResult = (r: string) => r.replace("_", " ");
+    // Show only the 5 most recent calls
+    const recentCalls = calls.slice(0, 5);
 
     return (
-        <div className="bg-app-panel border border-border rounded-2xl p-6 h-full">
-            <div className="flex items-center justify-between mb-6">
-                <h3 className="font-bold text-white">Recent Calls</h3>
-                <button className="text-xs text-gray-500 hover:text-white transition-colors">View All</button>
-            </div>
-
-            <div className="space-y-4">
-                {recentCalls.map((call) => (
-                    <div key={call.id} className="flex items-center justify-between p-3 rounded-xl bg-app-bg/50 border border-border/50 hover:border-border transition-colors group">
-                        <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center text-gray-400 group-hover:bg-brand-lime/10 group-hover:text-brand-lime transition-colors">
-                                <PhoneOutgoing className="w-4 h-4" />
-                            </div>
-                            <div>
-                                <h4 className="text-sm font-medium text-gray-200">{call.contactName}</h4>
-                                <div className="flex items-center gap-2 text-xs text-gray-500">
-                                    <span>{format(parseISO(call.timestamp), "h:mm a")}</span>
-                                    <span>•</span>
-                                    <span className="flex items-center gap-1">
-                                        <Clock className="w-3 h-3" />
-                                        {Math.floor(call.durationSec / 60)}m {call.durationSec % 60}s
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="flex items-center gap-4">
-                            <span className={cn("text-xs font-medium px-2.5 py-1 rounded-full capitalize", getResultBadge(call.result))}>
-                                {formatResult(call.result)}
-                            </span>
-                            <button className="text-gray-600 hover:text-white">
-                                <MoreHorizontal className="w-4 h-4" />
-                            </button>
-                        </div>
-                    </div>
-                ))}
-
-                {recentCalls.length === 0 && (
-                    <div className="text-center py-10 text-gray-500 text-sm">
-                        No calls yet. Start dialing!
-                    </div>
-                )}
-            </div>
-        </div>
+        <Card className="h-full">
+            <CardHeader>
+                <CardTitle>Recent Calls</CardTitle>
+            </CardHeader>
+            <CardContent className="p-0">
+                <div className="overflow-x-auto">
+                    <table className="w-full">
+                        <thead>
+                            <tr className="border-b border-border-default">
+                                <th className="px-4 py-3 text-left text-caption font-medium text-text-muted">
+                                    Date / Time
+                                </th>
+                                <th className="px-4 py-3 text-left text-caption font-medium text-text-muted">
+                                    Sales Rep
+                                </th>
+                                <th className="px-4 py-3 text-right text-caption font-medium text-text-muted">
+                                    Duration
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {recentCalls.map((call) => (
+                                <tr
+                                    key={call.id}
+                                    className="border-b border-border-default last:border-0 transition-colors hover:bg-brand-lime-glow/30 cursor-pointer"
+                                >
+                                    <td className="px-4 py-3">
+                                        <div className="flex flex-col gap-0.5">
+                                            <span className="text-sm text-text-primary">
+                                                {formatDateTime(call.timestamp)}
+                                            </span>
+                                            <Badge variant={call.result} className="w-fit">
+                                                {call.result.replace('_', ' ')}
+                                            </Badge>
+                                        </div>
+                                    </td>
+                                    <td className="px-4 py-3 text-sm text-text-secondary">
+                                        {getAgentName(call.agentId)}
+                                    </td>
+                                    <td className="px-4 py-3 text-right text-sm font-mono text-text-secondary">
+                                        {formatDuration(call.durationSec)}
+                                    </td>
+                                </tr>
+                            ))}
+                            {recentCalls.length === 0 && (
+                                <tr>
+                                    <td
+                                        colSpan={3}
+                                        className="px-4 py-8 text-center text-sm text-text-muted"
+                                    >
+                                        No calls yet. Add your first call!
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </CardContent>
+        </Card>
     );
 }

@@ -2,46 +2,184 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer base {
-  :root {
-    --background: 220 16% 5%; /* #0B0D10 */
-    --foreground: 0 0% 95%;
+:root {
+    /* Backgrounds */
+    --bg-app: #0B0D10;
+    --bg-panel: #11151B;
+    --bg-panel2: #0F1318;
+    --bg-overlay: rgba(0, 0, 0, 0.55);
 
-    --card: 216 23% 9%; /* #11151B */
-    --card-foreground: 0 0% 95%;
+    /* Borders */
+    --border-default: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --border-focus: rgba(196, 255, 56, 0.55);
 
-    --popover: 216 23% 9%;
-    --popover-foreground: 0 0% 95%;
+    /* Text */
+    --text-primary: rgba(255, 255, 255, 0.92);
+    --text-secondary: rgba(255, 255, 255, 0.70);
+    --text-muted: rgba(255, 255, 255, 0.52);
+    --text-disabled: rgba(255, 255, 255, 0.35);
+    --text-inverse: #0B0D10;
 
-    --primary: 84 100% 61%; /* #C4FF38 (Lime) - approx HSL */
-    --primary-foreground: 220 16% 5%;
+    /* Brand */
+    --brand-lime: #C4FF38;
+    --brand-lime2: #A7E82E;
+    --brand-lime-glow: rgba(196, 255, 56, 0.20);
 
-    --secondary: 220 10% 12%;
-    --secondary-foreground: 0 0% 98%;
+    /* Semantic */
+    --semantic-success: #32D583;
+    --semantic-warning: #FDB022;
+    --semantic-danger: #F04438;
+    --semantic-info: #2E90FA;
 
-    --muted: 220 10% 12%;
-    --muted-foreground: 220 10% 65%;
+    /* Charts */
+    --chart-line-primary: #C4FF38;
+    --chart-line-secondary: #2E90FA;
+    --chart-grid: rgba(255, 255, 255, 0.08);
 
-    --accent: 84 100% 61%;
-    --accent-foreground: 220 16% 5%;
+    /* Radius */
+    --radius-card: 16px;
+    --radius-button: 12px;
+    --radius-input: 12px;
+    --radius-pill: 999px;
 
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 98%;
+    /* Shadows */
+    --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.45);
+    --shadow-hover: 0 14px 40px rgba(0, 0, 0, 0.55);
+    --shadow-focus-glow: 0 0 0 4px rgba(196, 255, 56, 0.18);
 
-    --border: 215 14% 18%;
-    --input: 215 14% 18%;
-    --ring: 84 100% 61%;
+    /* Spacing */
+    --spacing-xs: 8px;
+    --spacing-sm: 12px;
+    --spacing-md: 16px;
+    --spacing-lg: 24px;
+    --spacing-xl: 32px;
 
-    --radius: 0.5rem;
-  }
+    /* Layout */
+    --sidebar-width: 260px;
+    --topbar-height: 64px;
 }
 
-@layer base {
-  * {
-    @apply border-border;
-  }
-  body {
-    @apply bg-app-bg text-foreground font-sans antialiased;
-    font-feature-settings: "rlig" 1, "calt" 1;
-  }
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html,
+body {
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg-panel);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.25);
+}
+
+/* Focus styles */
+*:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus-glow);
+}
+
+/* Typography utilities */
+@layer utilities {
+    .text-h1 {
+        font-size: 28px;
+        line-height: 36px;
+        font-weight: 700;
+    }
+
+    .text-h2 {
+        font-size: 20px;
+        line-height: 28px;
+        font-weight: 700;
+    }
+
+    .text-h3 {
+        font-size: 16px;
+        line-height: 24px;
+        font-weight: 600;
+    }
+
+    .text-body {
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 500;
+    }
+
+    .text-caption {
+        font-size: 12px;
+        line-height: 16px;
+        font-weight: 500;
+    }
+
+    .text-mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 12px;
+        line-height: 16px;
+        font-weight: 500;
+    }
+}
+
+/* Animation */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-fade-in {
+    animation: fadeIn 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Toast animations */
+@keyframes slideInRight {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes slideOutRight {
+    from {
+        transform: translateX(0);
+        opacity: 1;
+    }
+
+    to {
+        transform: translateX(100%);
+        opacity: 0;
+    }
 }

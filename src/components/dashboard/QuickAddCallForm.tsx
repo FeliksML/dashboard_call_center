@@ -1,204 +1,211 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import { useStore } from "@/lib/store";
-import { format } from "date-fns";
-import { Mic, Save, Clock, CalendarPlus } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { CallResult } from "@/lib/types";
+import { useState } from 'react';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { useToast } from '@/components/ui/toast';
+import { useData } from '@/lib/mock';
+import { parseDuration } from '@/lib/utils';
+import type { CallResult, QuickAddCallFormData } from '@/lib/types';
+import { Calendar, Plus } from 'lucide-react';
 
-export function QuickAddCallForm() {
-    const { agents, addCall } = useStore();
+interface QuickAddCallFormProps {
+    onAppointmentPrompt?: (contactName: string, agentId: string) => void;
+}
 
-    // Form State
-    const [contactName, setContactName] = useState("");
-    const [agentId, setAgentId] = useState("");
-    const [duration, setDuration] = useState("03:15");
-    const [result, setResult] = useState<CallResult | "">("");
-    const [note, setNote] = useState("");
+const callResultOptions: { value: CallResult; label: string }[] = [
+    { value: 'no_answer', label: 'No answer' },
+    { value: 'not_interested', label: 'Not interested' },
+    { value: 'interested', label: 'Interested' },
+    { value: 'meeting_set', label: 'Meeting set' },
+];
 
-    // UI State
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const [successMsg, setSuccessMsg] = useState("");
-    const [showApptPrompt, setShowApptPrompt] = useState(false);
+export function QuickAddCallForm({ onAppointmentPrompt }: QuickAddCallFormProps) {
+    const { agents, addCall } = useData();
+    const { addToast } = useToast();
 
-    // Quick Duration format helper (mm:ss to seconds)
-    const parseDuration = (str: string) => {
-        const [m, s] = str.split(":").map(Number);
-        return (m || 0) * 60 + (s || 0);
-    };
+    const [formData, setFormData] = useState<QuickAddCallFormData>({
+        contactName: '',
+        agentId: '',
+        durationSec: 195, // 3:15 default
+        result: '',
+        note: '',
+    });
+
+    const [durationInput, setDurationInput] = useState('03:15');
+    const [showAppointmentPrompt, setShowAppointmentPrompt] = useState(false);
+    const [lastSavedData, setLastSavedData] = useState<{ contactName: string; agentId: string } | null>(null);
+
+    const activeAgents = agents.filter((a) => a.status === 'active');
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        if (!contactName || !agentId || !result) return;
 
-        setIsSubmitting(true);
+        if (!formData.contactName || !formData.agentId || !formData.result) {
+            addToast('Please fill in all required fields', 'error');
+            return;
+        }
 
-        // Simulate delay
-        setTimeout(() => {
-            const newCall = {
-                id: crypto.randomUUID(),
-                timestamp: new Date().toISOString(),
-                agentId,
-                contactName,
-                durationSec: parseDuration(duration),
-                result: result as CallResult,
-                note
-            };
+        const call = addCall({
+            contactName: formData.contactName,
+            agentId: formData.agentId,
+            durationSec: parseDuration(durationInput),
+            result: formData.result as CallResult,
+            note: formData.note || undefined,
+        });
 
-            addCall(newCall);
+        addToast('Call saved successfully!', 'success');
 
-            // Reset or Prompt
-            if (result === "meeting_set") {
-                setShowApptPrompt(true);
-                setSuccessMsg("Call logged! Great job setting a meeting.");
-            } else {
-                setSuccessMsg("Call logged successfully.");
-                resetForm();
-            }
+        // Show appointment prompt if result is meeting_set
+        if (formData.result === 'meeting_set') {
+            setLastSavedData({ contactName: formData.contactName, agentId: formData.agentId });
+            setShowAppointmentPrompt(true);
+        }
 
-            setIsSubmitting(false);
-
-            // Auto hide success unless prompt
-            if (result !== "meeting_set") {
-                setTimeout(() => setSuccessMsg(""), 3000);
-            }
-        }, 600);
+        // Reset form
+        setFormData({
+            contactName: '',
+            agentId: '',
+            durationSec: 195,
+            result: '',
+            note: '',
+        });
+        setDurationInput('03:15');
     };
 
-    const resetForm = () => {
-        setContactName("");
-        setResult("");
-        setNote("");
-        setDuration("03:15");
-        setShowApptPrompt(false);
+    const handleCreateAppointment = () => {
+        if (lastSavedData && onAppointmentPrompt) {
+            onAppointmentPrompt(lastSavedData.contactName, lastSavedData.agentId);
+        }
+        setShowAppointmentPrompt(false);
+        setLastSavedData(null);
+    };
+
+    const dismissAppointmentPrompt = () => {
+        setShowAppointmentPrompt(false);
+        setLastSavedData(null);
     };
 
     return (
-        <div className="bg-app-panel border border-border rounded-2xl p-6 h-full flex flex-col">
-            <div className="flex items-center justify-between mb-5">
-                <h3 className="font-bold text-white flex items-center gap-2">
-                    <Mic className="w-4 h-4 text-brand-lime" />
-                    Quick Add Call
-                </h3>
-                {successMsg && <span className="text-xs text-sem-success animate-pulse">{successMsg}</span>}
-            </div>
-
-            {!showApptPrompt ? (
-                <form onSubmit={handleSubmit} className="flex-1 space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-1.5">
-                            <label className="text-xs font-medium text-gray-400">Contact</label>
-                            <input
-                                required
-                                value={contactName}
-                                onChange={(e) => setContactName(e.target.value)}
-                                className="w-full h-10 bg-app-bg border border-border rounded-xl px-3 text-sm text-gray-200 placeholder:text-gray-600 focus:border-brand-lime/50 focus:outline-none transition-colors"
-                                placeholder="Lead Name"
-                            />
-                        </div>
-                        <div className="space-y-1.5">
-                            <label className="text-xs font-medium text-gray-400">Sales Rep</label>
-                            <select
-                                required
-                                value={agentId}
-                                onChange={(e) => setAgentId(e.target.value)}
-                                className="w-full h-10 bg-app-bg border border-border rounded-xl px-3 text-sm text-gray-200 focus:border-brand-lime/50 focus:outline-none appearance-none"
-                            >
-                                <option value="">Select Agent</option>
-                                {agents.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-                            </select>
-                        </div>
+        <Card className="h-full">
+            <CardHeader>
+                <CardTitle>Quick Add Call</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+                    {/* Contact Name */}
+                    <div className="flex flex-col gap-1.5">
+                        <label className="text-caption text-text-muted">Contact</label>
+                        <Input
+                            placeholder="Contact name"
+                            value={formData.contactName}
+                            onChange={(e) =>
+                                setFormData((prev) => ({ ...prev, contactName: e.target.value }))
+                            }
+                        />
                     </div>
 
-                    <div className="space-y-1.5">
-                        <label className="text-xs font-medium text-gray-400">Result</label>
-                        <div className="grid grid-cols-2 gap-2">
-                            {["no_answer", "not_interested", "interested", "meeting_set"].map((r) => (
-                                <button
-                                    key={r}
-                                    type="button"
-                                    onClick={() => setResult(r as CallResult)}
-                                    className={cn(
-                                        "h-9 text-xs font-medium rounded-lg border transition-all",
-                                        result === r
-                                            ? "bg-brand-lime text-black border-brand-lime"
-                                            : "bg-transparent border-gray-800 text-gray-400 hover:border-gray-600 hover:bg-white/5"
-                                    )}
-                                >
-                                    {r.replace("_", " ")}
-                                </button>
+                    {/* Sales Rep */}
+                    <div className="flex flex-col gap-1.5">
+                        <label className="text-caption text-text-muted">Sales Rep</label>
+                        <Select
+                            value={formData.agentId}
+                            onChange={(e) =>
+                                setFormData((prev) => ({ ...prev, agentId: e.target.value }))
+                            }
+                        >
+                            <option value="">Select rep</option>
+                            {activeAgents.map((agent) => (
+                                <option key={agent.id} value={agent.id}>
+                                    {agent.name}
+                                </option>
                             ))}
-                        </div>
+                        </Select>
                     </div>
 
-                    <div className="grid grid-cols-3 gap-4">
-                        <div className="col-span-1 space-y-1.5">
-                            <label className="text-xs font-medium text-gray-400">Duration</label>
-                            <div className="relative">
-                                <Clock className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-gray-500" />
-                                <input
-                                    value={duration}
-                                    onChange={(e) => setDuration(e.target.value)}
-                                    className="w-full h-10 bg-app-bg border border-border rounded-xl pl-8 pr-2 text-sm text-gray-200 focus:border-brand-lime/50 focus:outline-none text-center"
+                    {/* Duration */}
+                    <div className="flex flex-col gap-1.5">
+                        <label className="text-caption text-text-muted">Duration (mm:ss)</label>
+                        <Input
+                            placeholder="03:15"
+                            value={durationInput}
+                            onChange={(e) => setDurationInput(e.target.value)}
+                            pattern="[0-9]{2}:[0-9]{2}"
+                        />
+                    </div>
+
+                    {/* Result */}
+                    <div className="flex flex-col gap-1.5">
+                        <label className="text-caption text-text-muted">Result</label>
+                        <RadioGroup
+                            value={formData.result}
+                            onValueChange={(value) =>
+                                setFormData((prev) => ({ ...prev, result: value as CallResult | '' }))
+                            }
+                            className="grid grid-cols-2 gap-2"
+                        >
+                            {callResultOptions.map((option) => (
+                                <RadioGroupItem
+                                    key={option.value}
+                                    value={option.value}
+                                    label={option.label}
                                 />
+                            ))}
+                        </RadioGroup>
+                    </div>
+
+                    {/* Note */}
+                    <div className="flex flex-col gap-1.5">
+                        <label className="text-caption text-text-muted">Note</label>
+                        <Textarea
+                            placeholder="Add a note"
+                            value={formData.note}
+                            onChange={(e) =>
+                                setFormData((prev) => ({ ...prev, note: e.target.value }))
+                            }
+                            rows={2}
+                        />
+                    </div>
+
+                    {/* Submit Button */}
+                    <Button type="submit" className="w-full mt-2">
+                        <Plus className="h-4 w-4" />
+                        Save Call
+                    </Button>
+
+                    {/* Appointment Prompt */}
+                    {showAppointmentPrompt && (
+                        <div className="mt-2 p-3 rounded-card bg-brand-lime-glow border border-brand-lime/30">
+                            <p className="text-sm text-text-primary mb-3">
+                                Meeting set! Create an appointment now?
+                            </p>
+                            <div className="flex gap-2">
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    onClick={handleCreateAppointment}
+                                    className="flex-1"
+                                >
+                                    <Calendar className="h-4 w-4" />
+                                    Create Appointment
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="secondary"
+                                    size="sm"
+                                    onClick={dismissAppointmentPrompt}
+                                >
+                                    Skip
+                                </Button>
                             </div>
                         </div>
-                        <div className="col-span-2 space-y-1.5">
-                            <label className="text-xs font-medium text-gray-400">Note</label>
-                            <input
-                                value={note}
-                                onChange={(e) => setNote(e.target.value)}
-                                placeholder="Short summary..."
-                                className="w-full h-10 bg-app-bg border border-border rounded-xl px-3 text-sm text-gray-200 focus:border-brand-lime/50 focus:outline-none"
-                            />
-                        </div>
-                    </div>
-
-                    <button
-                        type="submit"
-                        disabled={isSubmitting}
-                        className="w-full h-11 mt-2 bg-brand-lime hover:bg-brand-lime2 text-black font-bold rounded-xl shadow-lg shadow-brand-lime/10 flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none"
-                    >
-                        {isSubmitting ? "Saving..." : (
-                            <>
-                                <Save className="w-4 h-4" />
-                                Save Call Log
-                            </>
-                        )}
-                    </button>
+                    )}
                 </form>
-            ) : (
-                <div className="flex-1 flex flex-col justify-center items-center text-center animate-accordion-down">
-                    <div className="w-12 h-12 rounded-full bg-brand-lime/20 flex items-center justify-center text-brand-lime mb-3">
-                        <CalendarPlus className="w-6 h-6" />
-                    </div>
-                    <h4 className="text-white font-bold mb-1">Meeting Scheduled!</h4>
-                    <p className="text-gray-400 text-sm mb-6">Would you like to create the appointment details now?</p>
-
-                    <div className="w-full space-y-3">
-                        <button
-                            className="w-full h-10 bg-brand-lime hover:bg-brand-lime2 text-black font-bold rounded-xl transition-all"
-                            onClick={() => {
-                                alert("For MVP, this would open the Appointment Modal. Resetting form.");
-                                setSuccessMsg("");
-                                resetForm();
-                            }}
-                        >
-                            Create Appointment
-                        </button>
-                        <button
-                            className="w-full h-10 bg-transparent border border-border text-gray-400 hover:text-white rounded-xl transition-all"
-                            onClick={() => {
-                                setSuccessMsg("");
-                                resetForm();
-                            }}
-                        >
-                            Skip for now
-                        </button>
-                    </div>
-                </div>
-            )}
-        </div>
+            </CardContent>
+        </Card>
     );
 }

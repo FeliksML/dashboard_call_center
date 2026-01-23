@@ -1,49 +1,75 @@
-"use client";
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { formatCurrency } from '@/lib/utils';
+import type { FunnelData } from '@/lib/types';
+import { Phone, Calendar, Coins, CheckCircle } from 'lucide-react';
 
-import { useStore } from "@/lib/store";
+interface SalesFunnelProps {
+    data: FunnelData;
+}
 
-export function SalesFunnel() {
-    const { calls, appointments, deals } = useStore();
+interface StageConfig {
+    key: keyof FunnelData;
+    label: string;
+    icon: typeof Phone;
+    isCurrency?: boolean;
+}
 
-    // Calculate funnel metrics
-    const totalCalls = calls.length;
-    const totalAppts = calls.filter(c => c.result === "meeting_set").length; // Approximation or use appointments.length
-    const totalDeals = deals.length;
-    const closedDeals = deals.filter(d => d.status === "closed").length;
+const stages: StageConfig[] = [
+    { key: 'calls', label: 'Calls', icon: Phone },
+    { key: 'appointments', label: 'Appointments', icon: Calendar },
+    { key: 'deals', label: 'Deals', icon: Coins },
+    { key: 'closedRevenue', label: 'Closed', icon: CheckCircle, isCurrency: true },
+];
 
-    // Visual max width logic (simple percentage relative to calls)
-    const getWidth = (val: number, max: number) => {
-        if (max === 0) return "0%";
-        return `${Math.max((val / max) * 100, 10)}%`; // Min width 10%
-    };
-
-    const STAGES = [
-        { label: "Calls Logged", value: totalCalls, color: "bg-gray-700", text: "text-gray-400" },
-        { label: "Appointments", value: totalAppts, color: "bg-brand-lime/30", text: "text-brand-lime" },
-        { label: "Deals Created", value: totalDeals, color: "bg-brand-lime/60", text: "text-white" },
-        { label: "Closed Won", value: closedDeals, color: "bg-brand-lime", text: "text-black font-bold" },
-    ];
+export function SalesFunnel({ data }: SalesFunnelProps) {
+    const maxValue = data.calls || 1;
 
     return (
-        <div className="bg-app-panel border border-border rounded-2xl p-6 h-full flex flex-col justify-center">
-            <h3 className="font-bold text-white mb-6">Sales Funnel</h3>
+        <Card className="h-full">
+            <CardHeader>
+                <CardTitle>Sales Funnel</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <div className="flex flex-col gap-3">
+                    {stages.map((stage, index) => {
+                        const value = data[stage.key];
+                        const displayValue = stage.isCurrency
+                            ? formatCurrency(value)
+                            : value.toString();
 
-            <div className="space-y-4">
-                {STAGES.map((stage, idx) => (
-                    <div key={idx} className="relative">
-                        <div className="flex items-center justify-between text-xs mb-1 px-1">
-                            <span className="text-gray-400">{stage.label}</span>
-                            <span className="text-gray-200 font-mono">{stage.value}</span>
-                        </div>
-                        <div className="h-2 w-full bg-gray-800/50 rounded-full overflow-hidden">
-                            <div
-                                className={`h-full rounded-full ${stage.color} transition-all duration-500`}
-                                style={{ width: getWidth(stage.value, totalCalls) }}
-                            />
-                        </div>
-                    </div>
-                ))}
-            </div>
-        </div>
+                        // Calculate width percentage (revenue uses a different scale)
+                        const widthPercent = stage.isCurrency
+                            ? 100 // Full width for revenue
+                            : Math.max(20, (value / maxValue) * 100);
+
+                        const Icon = stage.icon;
+
+                        return (
+                            <div key={stage.key} className="flex flex-col gap-1.5">
+                                <div className="flex items-center justify-between text-sm">
+                                    <div className="flex items-center gap-2 text-text-secondary">
+                                        <Icon className="h-4 w-4" />
+                                        <span>{stage.label}</span>
+                                    </div>
+                                    <span className="font-medium text-text-primary">
+                                        {displayValue}
+                                    </span>
+                                </div>
+                                <div className="h-8 w-full overflow-hidden rounded-button bg-white/[0.04]">
+                                    <div
+                                        className="h-full rounded-button transition-all duration-500"
+                                        style={{
+                                            width: `${widthPercent}%`,
+                                            background: `linear-gradient(90deg, rgba(196, 255, 56, ${0.3 - index * 0.05}) 0%, rgba(196, 255, 56, ${0.15 - index * 0.03}) 100%)`,
+                                            borderRight: `3px solid rgba(196, 255, 56, ${0.8 - index * 0.15})`,
+                                        }}
+                                    />
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            </CardContent>
+        </Card>
     );
 }

@@ -1,68 +1,82 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { cn } from "@/lib/utils";
-import { LayoutDashboard, Phone, Calendar, BadgeDollarSign, Users, ShieldPlus } from "lucide-react";
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { cn } from '@/lib/utils';
+import {
+    Users,
+    Phone,
+    Calendar,
+    Coins,
+    BarChart3,
+    ShieldPlus,
+} from 'lucide-react';
 
-const NAV_ITEMS = [
-    { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, href: "/dashboard" },
-    { id: "calls", label: "Calls", icon: Phone, href: "/calls" },
-    { id: "appointments", label: "Appointments", icon: Calendar, href: "/appointments" },
-    { id: "deals", label: "Deals", icon: BadgeDollarSign, href: "/deals" },
-    { id: "agents", label: "Agents", icon: Users, href: "/agents" },
+const navItems = [
+    { id: 'agents', label: 'Agents', icon: Users, href: '/agents' },
+    { id: 'calls', label: 'Calls', icon: Phone, href: '/calls' },
+    { id: 'appointments', label: 'Appointments', icon: Calendar, href: '/appointments' },
+    { id: 'deals', label: 'Deals', icon: Coins, href: '/deals' },
+    { id: 'dashboard', label: 'Dashboard', icon: BarChart3, href: '/dashboard' },
 ];
 
 export function Sidebar() {
     const pathname = usePathname();
 
     return (
-        <aside className="w-20 lg:w-[260px] bg-app-panel border-r border-border flex flex-col transition-all duration-300">
-            <div className="h-16 flex items-center px-6 border-b border-border">
-                <ShieldPlus className="w-8 h-8 text-brand-lime shrink-0" />
-                <span className="ml-3 font-bold text-lg text-white hidden lg:block truncate">
-                    Call Center Tracker
-                </span>
+        <aside className="fixed left-0 top-0 z-40 flex h-screen w-sidebar flex-col border-r border-border-default bg-bg-panel">
+            {/* Brand Block */}
+            <div className="flex h-topbar items-center gap-3 border-b border-border-default px-5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-button bg-brand-lime-glow">
+                    <ShieldPlus className="h-5 w-5 text-brand-lime" />
+                </div>
+                <div className="flex flex-col">
+                    <span className="text-sm font-semibold text-text-primary">Call Center</span>
+                    <span className="text-xs text-text-muted">Tracker</span>
+                </div>
             </div>
 
-            <nav className="flex-1 py-6 px-3 space-y-1">
-                {NAV_ITEMS.map((item) => {
-                    const isActive = pathname.startsWith(item.href);
-                    const Icon = item.icon;
+            {/* Navigation */}
+            <nav className="flex-1 overflow-y-auto py-4">
+                <ul className="space-y-1 px-3">
+                    {navItems.map((item) => {
+                        const isActive = pathname === item.href;
+                        const Icon = item.icon;
 
-                    return (
-                        <Link
-                            key={item.id}
-                            href={item.href}
-                            className={cn(
-                                "flex items-center px-3 py-3 rounded-xl transition-all group",
-                                isActive
-                                    ? "bg-brand-lime/10 text-brand-lime"
-                                    : "text-gray-400 hover:bg-gray-800 hover:text-gray-100"
-                            )}
-                        >
-                            <Icon className={cn("w-5 h-5 shrink-0", isActive ? "text-brand-lime" : "group-hover:text-white")} />
-                            <span className={cn("ml-3 font-medium hidden lg:block", isActive ? "font-semibold" : "")}>
-                                {item.label}
-                            </span>
-                            {isActive && (
-                                <div className="absolute left-0 w-1 h-8 bg-brand-lime rounded-r-full" />
-                            )}
-                        </Link>
-                    );
-                })}
+                        return (
+                            <li key={item.id}>
+                                <Link
+                                    href={item.href}
+                                    className={cn(
+                                        'group relative flex items-center gap-3 rounded-button px-3 py-2.5 text-sm font-medium transition-all duration-180',
+                                        isActive
+                                            ? 'bg-brand-lime-glow text-brand-lime'
+                                            : 'text-text-secondary hover:bg-white/[0.06] hover:text-text-primary'
+                                    )}
+                                >
+                                    {/* Active indicator bar */}
+                                    {isActive && (
+                                        <span className="absolute left-0 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-r-full bg-brand-lime" />
+                                    )}
+                                    <Icon
+                                        className={cn(
+                                            'h-5 w-5 transition-colors',
+                                            isActive
+                                                ? 'text-brand-lime'
+                                                : 'text-text-muted group-hover:text-text-secondary'
+                                        )}
+                                    />
+                                    <span>{item.label}</span>
+                                </Link>
+                            </li>
+                        );
+                    })}
+                </ul>
             </nav>
 
-            <div className="p-4 border-t border-border">
-                <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-gray-700 flex items-center justify-center text-sm font-bold text-white">
-                        JD
-                    </div>
-                    <div className="hidden lg:block overflow-hidden">
-                        <p className="text-sm font-medium text-white truncate">John Doe</p>
-                        <p className="text-xs text-gray-500 truncate">Manager</p>
-                    </div>
-                </div>
+            {/* Footer */}
+            <div className="border-t border-border-default p-4">
+                <p className="text-caption text-text-muted">© 2026 Call Center Tracker</p>
             </div>
         </aside>
     );
